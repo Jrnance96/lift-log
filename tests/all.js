@@ -4,3 +4,4 @@ import './progression.test.js';
 import './session.test.js';
 import './importFormat.test.js';
 import './prompts.test.js';
+import './backup.test.js';
