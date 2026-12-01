@@ -1,3 +1,4 @@
 // Every test file, imported statically. Add new test files here.
 import './weights.test.js';
 import './progression.test.js';
+import './session.test.js';

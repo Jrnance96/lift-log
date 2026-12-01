@@ -1,0 +1,80 @@
+import { suite, eq, deepEq, ok } from './harness.js';
+import {
+  newId, defaultState, weekNumber, programComplete, startWorkout, updateSet, finishWorkout,
+  discardWorkout, deleteProgram, repeatProgram, setActiveProgram, addExercise, skipExercise, swapExercise,
+} from '../js/lib/session.js';
+import { baseState, finished, rowEntry, PROGRAM } from './fixtures.js';
+const test = suite('session');
+
+const NOW = new Date('2026-11-30T10:00:00Z');
+const LATER = new Date('2026-11-30T11:00:00Z');
+const dayA = { programId: 'prog1', dayIndex: 0 };
+
+test('newId is unique', () => ok(newId() !== newId()));
+test('default state uses 5–55 lb dumbbells', () => {
+  const s = defaultState();
+  deepEq(s.settings.dumbbell, { min: 5, max: 55, step: 2.5 });
+  eq(s.settings.units, 'lb'); eq(s.draft, null); eq(s.workouts.length, 0);
+});
+test('start prefills targets from history', () => {
+  const s = baseState({ workouts: [finished('w1', '2026-11-28T10:00:00Z', [rowEntry(30, [10, 10, 10, 10])])] });
+  const set0 = startWorkout(s, dayA, NOW).draft.entries[0].sets[0];
+  deepEq(set0, { weight: 32.5, reps: 8, seconds: null, done: false });
+});
+test('start without history leaves weight blank', () => {
+  const sets = startWorkout(baseState(), dayA, NOW).draft.entries[0].sets;
+  eq(sets.length, 4); eq(sets[0].weight, null); eq(sets[0].reps, null);
+});
+test('start snapshots names', () => {
+  const d = startWorkout(baseState(), dayA, NOW).draft;
+  eq(d.programName, 'Test Program'); eq(d.dayName, 'Test A'); eq(d.entries[0].exerciseName, 'Test Row'); eq(d.week, 1);
+});
+test('finish advances rotation and days done', () => {
+  const s = finishWorkout(startWorkout(baseState(), dayA, NOW), LATER);
+  eq(s.settings.nextDayIndex, 1); eq(s.settings.programDaysDone, 1); eq(s.draft, null); eq(s.workouts.length, 1);
+  eq(s.workouts[0].finishedAt, LATER.toISOString());
+});
+test('rotation wraps', () => {
+  const s = finishWorkout(startWorkout(baseState(), { programId: 'prog1', dayIndex: 1 }, NOW), LATER);
+  eq(s.settings.nextDayIndex, 0);
+});
+test('week number and completion', () => {
+  const st = (done) => ({ ...baseState().settings, programDaysDone: done });
+  eq(weekNumber(st(0), PROGRAM), 1); eq(weekNumber(st(2), PROGRAM), 2);
+  eq(programComplete(st(3), PROGRAM), false); eq(programComplete(st(4), PROGRAM), true);
+});
+test('free workout does not touch rotation', () => {
+  const s = finishWorkout(startWorkout(baseState(), null, NOW), LATER);
+  eq(s.settings.nextDayIndex, 0); eq(s.settings.programDaysDone, 0); eq(s.workouts.length, 1);
+});
+test('delete program keeps workouts and names', () => {
+  const s = deleteProgram(finishWorkout(startWorkout(baseState(), dayA, NOW), LATER), 'prog1');
+  eq(s.programs.length, 0); eq(s.settings.activeProgramId, null); eq(s.workouts[0].programName, 'Test Program');
+});
+test('updateSet does not mutate input', () => {
+  const s = startWorkout(baseState(), dayA, NOW);
+  const before = JSON.stringify(s);
+  const after = updateSet(s, 0, 0, { weight: 30, reps: 10, done: true });
+  eq(JSON.stringify(s), before);
+  deepEq(after.draft.entries[0].sets[0], { weight: 30, reps: 10, seconds: null, done: true });
+});
+test('draft survives serialize roundtrip', () => {
+  const s = updateSet(startWorkout(baseState(), dayA, NOW), 0, 1, { done: true });
+  deepEq(JSON.parse(JSON.stringify(s)).draft, s.draft);
+});
+test('discard clears draft only', () => {
+  const s = discardWorkout(startWorkout(baseState(), dayA, NOW));
+  eq(s.draft, null); eq(s.settings.nextDayIndex, 0);
+});
+test('repeat and set active reset progress', () => {
+  const s = { ...baseState(), settings: { ...baseState().settings, programDaysDone: 4, nextDayIndex: 1 } };
+  eq(repeatProgram(s).settings.programDaysDone, 0); eq(repeatProgram(s).settings.nextDayIndex, 0);
+  eq(setActiveProgram(s, 'prog1').settings.programDaysDone, 0);
+});
+test('add, skip, swap exercises in draft', () => {
+  let s = startWorkout(baseState(), dayA, NOW);
+  s = addExercise(s, 'c'); eq(s.draft.entries.length, 3); eq(s.draft.entries[2].sets.length, 3);
+  s = skipExercise(s, 1); eq(s.draft.entries.length, 2);
+  s = swapExercise(s, 0, 'c'); eq(s.draft.entries[0].exerciseId, 'c'); eq(s.draft.entries[0].sets.length, 4);
+  eq(s.programs[0].days[0].items[0].exerciseId, 'x');
+});
