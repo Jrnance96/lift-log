@@ -1,7 +1,7 @@
 import { suite, eq, deepEq, ok } from './harness.js';
 import {
   newId, defaultState, weekNumber, programComplete, startWorkout, updateSet, finishWorkout,
-  discardWorkout, deleteProgram, repeatProgram, setActiveProgram, addExercise, skipExercise, swapExercise,
+  discardWorkout, deleteProgram, hydrateState, repeatProgram, setActiveProgram, addExercise, skipExercise, swapExercise,
 } from '../js/lib/session.js';
 import { baseState, finished, rowEntry, PROGRAM } from './fixtures.js';
 const test = suite('session');
@@ -77,4 +77,10 @@ test('add, skip, swap exercises in draft', () => {
   s = skipExercise(s, 1); eq(s.draft.entries.length, 2);
   s = swapExercise(s, 0, 'c'); eq(s.draft.entries[0].exerciseId, 'c'); eq(s.draft.entries[0].sets.length, 4);
   eq(s.programs[0].days[0].items[0].exerciseId, 'x');
+});
+
+test('hydrate fills missing keys and settings from defaults', () => {
+  const s = hydrateState({ workouts: [{ id: 'w' }], settings: { units: 'kg' } });
+  eq(s.workouts.length, 1); eq(s.exercises.length, 0); eq(s.draft, null);
+  eq(s.settings.units, 'kg'); deepEq(s.settings.dumbbell, { min: 5, max: 55, step: 2.5 }); eq(s.settings.programDaysDone, 0);
 });

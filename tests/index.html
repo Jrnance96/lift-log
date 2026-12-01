@@ -4,12 +4,14 @@
 <style>body{font:14px/1.4 monospace;margin:16px}.fail{color:#c00}.pass{color:#080}</style></head>
 <body>
 <pre id="out">running…</pre>
-<script type="module" src="./run.js" onerror="loadFailed()"></script>
 <script>
-  // A missing or broken module anywhere in the test graph lands here.
-  // Kept synchronous so the report lands before a headless Firefox exits.
-  function loadFailed() {
-    var text = 'PASS 0 / FAIL 1\nLOAD a test or source module failed to load or parse (see the browser console)';
+  // A test or source module that fails to fetch, parse or link lands here.
+  // Kept synchronous so the report reaches a headless runner before Firefox exits.
+  var reported = false;
+  function loadFailed(detail) {
+    if (reported) return;
+    reported = true;
+    var text = 'PASS 0 / FAIL 1\nLOAD ' + (detail || 'a test or source module failed to load (see the browser console)');
     var out = document.getElementById('out');
     out.textContent = text;
     out.className = 'fail';
@@ -19,6 +21,8 @@
       try { xhr.send(text); } catch (e) { /* runner gone */ }
     }
   }
+  window.addEventListener('error', function (e) { loadFailed(e.message); });
 </script>
+<script type="module" src="./run.js" onerror="loadFailed()"></script>
 </body>
 </html>

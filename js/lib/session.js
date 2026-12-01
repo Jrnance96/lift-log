@@ -30,6 +30,19 @@ export function defaultState() {
   };
 }
 
+/** Fill anything missing (older saved data, older backups) from the defaults. */
+export function hydrateState(partial) {
+  const d = defaultState();
+  const p = partial || {};
+  return {
+    ...d,
+    ...p,
+    settings: { ...d.settings, ...(p.settings || {}), dumbbell: { ...d.settings.dumbbell, ...(p.settings?.dumbbell || {}) } },
+    draft: p.draft ?? null,
+    restoreSnapshot: p.restoreSnapshot ?? null,
+  };
+}
+
 export function weekNumber(settings, program) {
   return Math.floor(settings.programDaysDone / program.days.length) + 1;
 }
