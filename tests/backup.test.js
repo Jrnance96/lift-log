@@ -34,6 +34,10 @@ test('undo without snapshot is a no-op', () => { const s = defaultState(); eq(un
 test('backupDue 14 days', () => {
   const at = (d) => ({ ...withWorkout, settings: { ...withWorkout.settings, lastBackupAt: daysAgo(d) } });
   eq(backupDue(at(13), NOW), false); eq(backupDue(at(15), NOW), true);
-  eq(backupDue(withWorkout, NOW), true); eq(backupDue(defaultState(), NOW), false);
+  eq(backupDue(defaultState(), NOW), false);
   eq(backupDue(markBackedUp(withWorkout, NOW), NOW), false);
+});
+test('never backed up: due 14 days after the first workout', () => {
+  const first = (d) => baseState({ workouts: [finished('w0', daysAgo(d), [rowEntry(30, [10])]), finished('w1', daysAgo(1), [rowEntry(30, [10])])] });
+  eq(backupDue(first(13), NOW), false); eq(backupDue(first(15), NOW), true);
 });

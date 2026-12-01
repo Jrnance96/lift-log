@@ -42,8 +42,10 @@ export function markBackedUp(state, now) {
   return { ...state, settings: { ...state.settings, lastBackupAt: now.toISOString() } };
 }
 
+/** True when there is data at risk: no backup for 14 days (or never, once the first workout is 14 days old). */
 export function backupDue(state, now) {
-  if (state.workouts.length === 0) return false;
-  const last = state.settings.lastBackupAt;
-  return !last || now - new Date(last) > BACKUP_DUE_DAYS * 864e5;
+  const finished = state.workouts.filter((w) => w.finishedAt).map((w) => w.finishedAt).sort();
+  if (finished.length === 0) return false;
+  const since = state.settings.lastBackupAt || finished[0];
+  return now - new Date(since) > BACKUP_DUE_DAYS * 864e5;
 }

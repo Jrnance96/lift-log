@@ -7,7 +7,7 @@ Design: `docs/2026-11-30-lift-log-design.md` · Plan: `docs/superpowers/plans/20
 ## Run locally
 
 ```bash
-python3 -m http.server 8000
+python3 tools/serve.py
 ```
 
 Open http://localhost:8000/ in a desktop browser (use the phone-size view in DevTools).
