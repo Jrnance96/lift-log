@@ -51,6 +51,21 @@ export async function shareText(text, copiedMsg) {
     await navigator.clipboard.writeText(text);
     toast(copiedMsg);
   } catch {
-    toast('Could not copy — select and copy the text manually.');
+    showCopyDialog(text);
   }
+}
+
+/** Last resort: show the text selected in a dialog so it can be copied by hand. */
+function showCopyDialog(text) {
+  const area = h('textarea', { readonly: true, 'aria-label': 'Text to copy' });
+  area.value = text;
+  const dlg = h('dialog', {},
+    h('h3', {}, 'Copy this text'),
+    h('p', { class: 'muted small' }, 'Long-press to select all and copy, then paste it into Claude.'),
+    area,
+    h('button', { class: 'block', style: 'margin-top:12px', onclick: () => dlg.close() }, 'Done'));
+  dlg.addEventListener('close', () => dlg.remove());
+  document.body.append(dlg);
+  dlg.showModal();
+  area.select();
 }
