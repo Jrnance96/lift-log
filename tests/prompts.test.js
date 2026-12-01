@@ -1,5 +1,5 @@
 import { suite, ok } from './harness.js';
-import { FORMAT_SPEC, buildImportPrompt, buildAskAiPrompt } from '../js/lib/prompts.js';
+import { FORMAT_SPEC, buildImportPrompt, buildAskAiPrompt, localDate } from '../js/lib/prompts.js';
 import { baseState, finished, rowEntry } from './fixtures.js';
 const test = suite('prompts');
 
@@ -29,4 +29,8 @@ test('ask prompt invites an import block', () => has(ask, FORMAT_SPEC));
 test('import prompt lists names and format', () => {
   const p = buildImportPrompt(['Test Row', 'Test Plank'], state.settings);
   has(p, 'Test Row'); has(p, 'Test Plank'); has(p, '"liftlog": 1'); has(p, 'Reply with only the JSON block.');
+});
+test('localDate uses the local calendar day', () => {
+  const d = new Date(2026, 10, 30, 23, 30); // 11:30 pm local on Nov 30
+  ok(localDate(d.toISOString()) === '2026-11-30', localDate(d.toISOString()));
 });

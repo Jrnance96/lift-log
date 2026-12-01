@@ -40,6 +40,12 @@ const equipmentLine = (s) =>
 const fmtItem = (item, name) =>
   item.seconds !== undefined ? `${name} ${item.sets}×${item.seconds}s` : `${name} ${item.sets}×${item.repMin}–${item.repMax}`;
 
+/** YYYY-MM-DD in the phone's own time zone (an evening workout stays on its day). */
+export function localDate(iso) {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 const fmtSet = (s) => (s.seconds ? `${s.seconds}s` : s.weight ? `${s.weight}×${s.reps}` : `${s.reps} reps`);
 
 /** Prompt to paste into the Claude app together with a program PDF. */
@@ -81,7 +87,7 @@ export function buildAskAiPrompt(state, now, weeks = 6) {
       .map((e) => [e, e.sets.filter((s) => s.done)])
       .filter(([, done]) => done.length)
       .map(([e, done]) => `${e.exerciseName} ${done.map(fmtSet).join(', ')}`);
-    if (parts.length) lines.push(`${w.finishedAt.slice(0, 10)} ${w.dayName || 'Free workout'}: ${parts.join('; ')}`);
+    if (parts.length) lines.push(`${localDate(w.finishedAt)} ${w.dayName || 'Free workout'}: ${parts.join('; ')}`);
   }
 
   const maxed = state.exercises.filter((ex) => {
