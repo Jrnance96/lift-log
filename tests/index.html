@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Lift Log tests</title>
+<style>body{font:14px/1.4 monospace;margin:16px}.fail{color:#c00}.pass{color:#080}</style></head>
+<body>
+<pre id="out">running…</pre>
+<script type="module">
+import { runQueued, getResults } from './harness.js';
+
+const FILES = ['weights'];
+
+const params = new URLSearchParams(location.search);
+const only = params.get('only');
+const files = only ? FILES.filter((f) => f === only) : FILES;
+const loadErrors = [];
+
+for (const f of files) {
+  try { await import(`./${f}.test.js`); await runQueued(f); }
+  catch (e) { loadErrors.push(`${f}: could not load (${e.message})`); }
+}
+
+const res = getResults();
+const failed = res.filter((r) => !r.pass);
+const nFail = failed.length + loadErrors.length;
+const lines = [`PASS ${res.length - failed.length} / FAIL ${nFail}`,
+  ...loadErrors.map((e) => `LOAD ${e}`),
+  ...failed.map((r) => `FAIL ${r.file} › ${r.name}: ${r.error}`)];
+const out = document.getElementById('out');
+out.textContent = lines.join('\n');
+out.className = nFail ? 'fail' : 'pass';
+console.log(lines.join('\n'));
+
+if (params.get('report')) {
+  fetch(`./__report?port=${params.get('report')}`, { method: 'POST', body: lines.join('\n') })
+    .catch(() => {})
+    .finally(() => setTimeout(() => window.close(), 100));
+}
+</script>
+</body>
+</html>
