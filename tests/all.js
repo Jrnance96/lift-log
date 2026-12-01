@@ -2,3 +2,4 @@
 import './weights.test.js';
 import './progression.test.js';
 import './session.test.js';
+import './importFormat.test.js';
