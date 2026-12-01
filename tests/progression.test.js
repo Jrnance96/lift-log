@@ -1,5 +1,5 @@
 import { suite, eq, deepEq } from './harness.js';
-import { historyFor, workingWeight, classify, computeTarget, itemForFreeWorkout } from '../js/lib/progression.js';
+import { historyFor, workingWeight, classify, computeTarget, itemForFreeWorkout, progressSeries } from '../js/lib/progression.js';
 const test = suite('progression');
 
 const EQ = { min: 5, max: 55, step: 2.5 };
@@ -39,3 +39,19 @@ test('bodyweight reps progress by one', () => {
   deepEq(pick(computeTarget({ exerciseId: 'u', sets: 2, repMin: 6, repMax: 10 }, PUSHUP, [last], EQ)), { kind: 'up', weight: null, reps: [13, 13] });
 });
 test('free workout item from last session', () => deepEq(itemForFreeWorkout(DB, [sess(30, [10, 10])]), { exerciseId: 'x', sets: 2, repMin: 6, repMax: 10 }));
+
+test('progress series: top set and e1RM per session, oldest first', () => {
+  const ws = [
+    { id: 'b', startedAt: '2026-11-10T10:00:00Z', finishedAt: '2026-11-10T11:00:00Z', entries: [sess(32.5, [8, 8])] },
+    { id: 'a', startedAt: '2026-11-03T10:00:00Z', finishedAt: '2026-11-03T11:00:00Z', entries: [mixed([[30, 10], [27.5, 15]])] },
+  ];
+  const s = progressSeries(DB, ws);
+  deepEq(s.top.map((p) => p.y), [30, 32.5]);
+  deepEq(s.e1rm.map((p) => p.y), [40, 41.2]);
+  eq(s.top[0].x, Date.parse('2026-11-03T11:00:00Z'));
+});
+test('progress series: time exercises chart max seconds only', () => {
+  const ws = [{ id: 't', startedAt: '2026-11-03T10:00:00Z', finishedAt: '2026-11-03T11:00:00Z', entries: [timed([20, 25])] }];
+  const s = progressSeries(PLANK, ws);
+  deepEq(s.top.map((p) => p.y), [25]); eq(s.e1rm.length, 0);
+});

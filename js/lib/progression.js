@@ -1,6 +1,6 @@
 // Progression rules: turn an exercise's history into today's target (spec §8.5).
 
-import { snapDown, stepUp, dropTen } from './weights.js';
+import { snapDown, stepUp, dropTen, epley } from './weights.js';
 
 /** @typedef {import('./types.js').Entry} Entry */
 /** @typedef {import('./types.js').Item} Item */
@@ -106,4 +106,33 @@ export function itemForFreeWorkout(exercise, history) {
     return { exerciseId: exercise.id, sets, seconds };
   }
   return { exerciseId: exercise.id, sets, repMin: DEFAULT_REP_MIN, repMax: DEFAULT_REP_MAX };
+}
+
+/**
+ * Chart data for one exercise, oldest first. Reps exercises: heaviest done set and best
+ * estimated 1RM per session. Time exercises: longest hold per session (e1rm empty).
+ * Bodyweight reps exercises chart most reps in a set.
+ */
+export function progressSeries(exercise, workouts) {
+  const top = [];
+  const e1rm = [];
+  const sessions = workouts
+    .filter((w) => w.finishedAt)
+    .sort((a, b) => a.finishedAt.localeCompare(b.finishedAt));
+  for (const w of sessions) {
+    const x = Date.parse(w.finishedAt);
+    const done = w.entries.filter((e) => e.exerciseId === exercise.id).flatMap(doneSets);
+    if (!done.length) continue;
+    if (exercise.measure === 'time') {
+      top.push({ x, y: Math.max(...done.map((s) => s.seconds || 0)) });
+    } else if (exercise.load === 'bodyweight') {
+      top.push({ x, y: Math.max(...done.map((s) => s.reps || 0)) });
+    } else {
+      const weights = done.map((s) => s.weight).filter((v) => typeof v === 'number' && v > 0);
+      if (weights.length) top.push({ x, y: Math.max(...weights) });
+      const best = done.map((s) => epley(s.weight, s.reps)).filter((v) => v !== null);
+      if (best.length) e1rm.push({ x, y: Math.max(...best) });
+    }
+  }
+  return { top, e1rm };
 }
