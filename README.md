@@ -18,7 +18,7 @@ Open http://localhost:8000/ in a desktop browser (use the phone-size view in Dev
 python3 tools/run_tests.py
 ```
 
-This runs every `tests/*.test.js` in headless Firefox and prints `PASS n / FAIL m`. Add `--only weights` to run one file. You can also open http://localhost:8000/tests/ in a browser.
+This runs every test file listed in `tests/all.js` in headless Firefox and prints `PASS n / FAIL m`. Add `--only weights` to run one file. You can also open http://localhost:8000/tests/ in a browser.
 
 ## Deploy (GitHub Pages)
 

@@ -1,4 +1,5 @@
-import { test, eq } from './harness.js';
+import { suite, eq } from './harness.js';
+const test = suite('weights');
 import { gridWeights, snapDown, snapNearest, stepUp, dropTen, epley } from '../js/lib/weights.js';
 
 const EQ = { min: 5, max: 55, step: 2.5 };

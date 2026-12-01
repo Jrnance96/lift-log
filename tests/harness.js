@@ -1,8 +1,12 @@
-// Tiny in-browser test harness: test(), eq(), deepEq(), ok(), throws().
-const results = [];
-const queue = [];
+// Tiny in-browser test harness. Each test file starts with
+//   const test = suite('<file name>');
+// and is imported from tests/all.js. Tests are synchronous so the whole run
+// finishes before the page's load event (the headless runner relies on that).
+const registered = [];
 
-export function test(name, fn) { queue.push({ name, fn }); }
+export function suite(file) {
+  return (name, fn) => registered.push({ file, name, fn });
+}
 
 function fail(msg) { throw new Error(msg); }
 const show = (v) => JSON.stringify(v);
@@ -19,11 +23,15 @@ export function throws(fn, msg = 'expected an error') {
   fail(msg);
 }
 
-export async function runQueued(file) {
-  while (queue.length) {
-    const { name, fn } = queue.shift();
-    try { await fn(); results.push({ file, name, pass: true }); }
-    catch (e) { results.push({ file, name, pass: false, error: e.message }); }
-  }
+/** Run registered tests (optionally one file) and return summary lines. */
+export function runAll(only) {
+  const results = registered
+    .filter((t) => !only || t.file === only)
+    .map(({ file, name, fn }) => {
+      try { fn(); return { file, name, pass: true }; }
+      catch (e) { return { file, name, pass: false, error: e.message }; }
+    });
+  const failed = results.filter((r) => !r.pass);
+  return [`PASS ${results.length - failed.length} / FAIL ${failed.length}`,
+    ...failed.map((r) => `FAIL ${r.file} › ${r.name}: ${r.error}`)];
 }
-export function getResults() { return results; }
