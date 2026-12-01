@@ -23,24 +23,40 @@ function matchBrace(text, start) {
   return -1;
 }
 
-/** Pull the first {...} block containing "liftlog" out of free text and parse it. */
-export function extractJson(text) {
-  const t = String(text)
-    .replace(/[“”]/g, '"')
-    .replace(/[‘’]/g, "'")
-    .replace(/```[a-zA-Z]*/g, '');
-  let block = null;
+function findBlock(t) {
   for (let i = t.indexOf('{'); i !== -1; i = t.indexOf('{', i + 1)) {
     const end = matchBrace(t, i);
     const candidate = end === -1 ? t.slice(i) : t.slice(i, end + 1);
-    if (candidate.includes('"liftlog"')) { block = candidate; break; }
+    if (candidate.includes('"liftlog"')) return candidate;
   }
-  if (!block) return { ok: false, error: NO_BLOCK };
-  try {
-    return { ok: true, value: JSON.parse(block.replace(/,\s*([}\]])/g, '$1')) };
-  } catch (e) {
-    return { ok: false, error: `Couldn't read the import block: ${e.message}` };
+  return null;
+}
+
+/**
+ * Pull the first {...} block containing "liftlog" out of free text and parse it.
+ * Valid JSON is parsed as-is (so curly quotes inside names survive); only if that
+ * fails are smart quotes straightened and trailing commas removed.
+ */
+export function extractJson(text) {
+  const base = String(text)
+    .replace(/[\uFEFF\u200B\u200C\u200D\u2060]/g, '')
+    .replace(/\u00A0/g, ' ')
+    .replace(/```[a-zA-Z]*/g, '');
+  const loose = base.replace(/[“”]/g, '"').replace(/[‘’]/g, "'");
+  let lastError = null;
+  for (const t of [base, loose]) {
+    const block = findBlock(t);
+    if (!block) continue;
+    for (const candidate of [block, block.replace(/,\s*([}\]])/g, '$1')]) {
+      try {
+        return { ok: true, value: JSON.parse(candidate) };
+      } catch (e) {
+        lastError = e;
+      }
+    }
   }
+  if (!lastError) return { ok: false, error: NO_BLOCK };
+  return { ok: false, error: `Couldn't read the import block: ${lastError.message}` };
 }
 
 const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;

@@ -57,7 +57,11 @@ function backupCard(state) {
       h('button', { class: 'primary', onclick: exportNow }, 'Export backup'),
       h('button', { onclick: () => file.click() }, 'Restore…'),
       state.restoreSnapshot && h('button', {
-        onclick: () => update(undoRestore, ALL_KEYS).then(() => toast('Restore undone')),
+        onclick: () => {
+          if (confirm('Undo the restore and go back to the data you had before it?')) {
+            update(undoRestore, ALL_KEYS).then(() => toast('Restore undone'));
+          }
+        },
       }, 'Undo restore')),
     file);
 }

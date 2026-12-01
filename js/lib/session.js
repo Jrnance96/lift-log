@@ -23,6 +23,7 @@ export function defaultState() {
       activeProgramId: null,
       nextDayIndex: 0,
       programDaysDone: 0,
+      positions: {}, // saved place in programs that aren't active: { [programId]: { nextDayIndex, programDaysDone } }
       lastBackupAt: null,
     },
     draft: null,
@@ -135,7 +136,8 @@ export function finishWorkout(state, now) {
       programDaysDone: settings.programDaysDone + 1,
     };
   }
-  return { ...state, settings, workouts: [...state.workouts, workout], draft: null };
+  // Once new training is logged, undoing an earlier restore would throw it away, so that option ends here.
+  return { ...state, settings, workouts: [...state.workouts, workout], draft: null, restoreSnapshot: null };
 }
 
 export function discardWorkout(state) {
@@ -146,14 +148,22 @@ export function repeatProgram(state) {
   return { ...state, settings: { ...state.settings, nextDayIndex: 0, programDaysDone: 0 } };
 }
 
+/** Switch programs, remembering where you were in the old one and resuming the new one where you left it. */
 export function setActiveProgram(state, programId) {
-  return { ...state, settings: { ...state.settings, activeProgramId: programId, nextDayIndex: 0, programDaysDone: 0 } };
+  const st = state.settings;
+  const positions = { ...(st.positions || {}) };
+  if (st.activeProgramId) positions[st.activeProgramId] = { nextDayIndex: st.nextDayIndex, programDaysDone: st.programDaysDone };
+  const resume = positions[programId] || { nextDayIndex: 0, programDaysDone: 0 };
+  delete positions[programId];
+  return { ...state, settings: { ...st, activeProgramId: programId, ...resume, positions } };
 }
 
 /** Remove a program; past workouts keep their snapshot names. */
 export function deleteProgram(state, programId) {
+  const positions = { ...(state.settings.positions || {}) };
+  delete positions[programId];
   const settings = state.settings.activeProgramId === programId
-    ? { ...state.settings, activeProgramId: null, nextDayIndex: 0, programDaysDone: 0 }
-    : state.settings;
+    ? { ...state.settings, activeProgramId: null, nextDayIndex: 0, programDaysDone: 0, positions }
+    : { ...state.settings, positions };
   return { ...state, settings, programs: state.programs.filter((p) => p.id !== programId) };
 }

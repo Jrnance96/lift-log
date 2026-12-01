@@ -66,10 +66,10 @@ test('discard clears draft only', () => {
   const s = discardWorkout(startWorkout(baseState(), dayA, NOW));
   eq(s.draft, null); eq(s.settings.nextDayIndex, 0);
 });
-test('repeat and set active reset progress', () => {
+test('repeat resets progress; set active on the current program keeps it', () => {
   const s = { ...baseState(), settings: { ...baseState().settings, programDaysDone: 4, nextDayIndex: 1 } };
   eq(repeatProgram(s).settings.programDaysDone, 0); eq(repeatProgram(s).settings.nextDayIndex, 0);
-  eq(setActiveProgram(s, 'prog1').settings.programDaysDone, 0);
+  eq(setActiveProgram(s, 'prog1').settings.programDaysDone, 4); // re-activating keeps your place
 });
 test('add, skip, swap exercises in draft', () => {
   let s = startWorkout(baseState(), dayA, NOW);
@@ -83,4 +83,18 @@ test('hydrate fills missing keys and settings from defaults', () => {
   const s = hydrateState({ workouts: [{ id: 'w' }], settings: { units: 'kg' } });
   eq(s.workouts.length, 1); eq(s.exercises.length, 0); eq(s.draft, null);
   eq(s.settings.units, 'kg'); deepEq(s.settings.dumbbell, { min: 5, max: 55, step: 2.5 }); eq(s.settings.programDaysDone, 0);
+});
+
+test('finishing a workout ends the chance to undo a restore', () => {
+  const s = { ...startWorkout(baseState(), dayA, NOW), restoreSnapshot: { workouts: [] } };
+  eq(finishWorkout(s, LATER).restoreSnapshot, null);
+});
+test('switching programs keeps each program\'s place', () => {
+  const second = { ...PROGRAM, id: 'prog2', name: 'Other' };
+  let s = { ...baseState({ programs: [PROGRAM, second] }) };
+  s = { ...s, settings: { ...s.settings, programDaysDone: 9, nextDayIndex: 1 } };
+  s = setActiveProgram(s, 'prog2');
+  eq(s.settings.programDaysDone, 0); eq(s.settings.nextDayIndex, 0);
+  s = setActiveProgram(s, 'prog1');
+  eq(s.settings.programDaysDone, 9); eq(s.settings.nextDayIndex, 1);
 });

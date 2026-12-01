@@ -60,7 +60,7 @@ export function render(root, state) {
   function finish() {
     const unticked = state.draft.entries.some((e) => e.sets.some((s) => !s.done));
     if (unticked && !confirm('Some sets aren\'t ticked. Finish anyway? Unticked sets won\'t count.')) return;
-    update((s) => finishWorkout(s, new Date()), ['draft', 'workouts', 'settings']).then(() => {
+    update((s) => finishWorkout(s, new Date()), ['draft', 'workouts', 'settings', 'restoreSnapshot']).then(() => {
       toast('Workout saved');
       location.hash = '#/home';
     });

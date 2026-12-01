@@ -81,3 +81,11 @@ test('describe plan', () => {
   const lines = describePlan(planImport(imp(prog('New', [ROW, { exercise: 'Hip Thrust', sets: 3, repMin: 8, repMax: 10 }])), baseState()));
   eq(lines[0], 'Adds program "New" (1 day, 2 exercises)'); ok(lines.includes('1 new exercise'), lines.join(' | '));
 });
+test('extract keeps curly quotes inside valid JSON strings', () => {
+  const r = extractJson('```json\n{"liftlog":1,"programs":[{"name":"M&S “Dumbbell Only”, 4-day","days":[]}]}\n```');
+  ok(r.ok, r.error); eq(r.value.programs[0].name, 'M&S “Dumbbell Only”, 4-day');
+});
+test('extract tolerates non-breaking and zero-width spaces', () => {
+  const r = extractJson('﻿{"liftlog": 1,​"programs":[]}');
+  ok(r.ok, r.error); eq(r.value.liftlog, 1);
+});

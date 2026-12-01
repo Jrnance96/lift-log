@@ -1,6 +1,7 @@
 // Boot, hash routing and the bottom tab bar.
 
-import { init, getState, subscribe } from './store.js';
+import { init, getState, subscribe, reload, onSaveError } from './store.js';
+import { toast } from './ui/dom.js';
 import { requestPersist } from './db.js';
 import * as home from './ui/home.js';
 import * as workout from './ui/workout.js';
@@ -35,6 +36,9 @@ async function boot() {
   await init();
   subscribe(render);
   window.addEventListener('hashchange', render);
+  onSaveError(() => toast('Couldn\'t save — your phone may be low on storage. Export a backup from Settings.'));
+  // Pick up anything saved by another open copy (installed app vs. a browser tab) when we come back.
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reload(); });
   render();
   requestPersist();
   // Service worker: always on the deployed site; on localhost only with ?sw=1 (avoids stale files while developing).
