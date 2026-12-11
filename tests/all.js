@@ -7,3 +7,4 @@ import './prompts.test.js';
 import './backup.test.js';
 import './chart.test.js';
 import './store.test.js';
+import './timing.test.js';

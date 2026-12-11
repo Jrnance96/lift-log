@@ -4,6 +4,7 @@ import { h, fmtDate } from './dom.js';
 import { update } from '../store.js';
 import { startWorkout, weekNumber, programComplete, repeatProgram } from '../lib/session.js';
 import { backupDue } from '../lib/backup.js';
+import { workoutMs, fmtClock } from '../lib/timing.js';
 
 async function start(from) {
   await update((s) => startWorkout(s, from, new Date()), ['draft']);
@@ -61,9 +62,10 @@ export function render(root, state) {
   if (recent.length) {
     root.append(h('h2', {}, 'Recent'), h('ul', { class: 'list card' }, recent.map((w) => {
       const n = w.entries.filter((e) => e.sets.some((s) => s.done)).length;
-      return h('li', {}, h('div', { class: 'item' },
+      const ms = workoutMs(w);
+      return h('li', {}, h('a', { href: `#/summary/${w.id}` },
         h('span', {}, h('strong', {}, w.dayName || 'Free workout'), h('br'), h('span', { class: 'muted small' }, fmtDate(w.finishedAt))),
-        h('span', { class: 'muted small' }, `${n} exercise${n === 1 ? '' : 's'}`)));
+        h('span', { class: 'muted small' }, `${n} exercise${n === 1 ? '' : 's'}${ms ? ` · ${fmtClock(ms)}` : ''} ›`)));
     })));
   }
 }

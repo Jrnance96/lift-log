@@ -5,14 +5,15 @@ import { toast } from './ui/dom.js';
 import { requestPersist } from './db.js';
 import * as home from './ui/home.js';
 import * as workout from './ui/workout.js';
+import * as summary from './ui/summary.js';
 import * as progress from './ui/progress.js';
 import * as programs from './ui/programs.js';
 import * as importView from './ui/importView.js';
 import * as settings from './ui/settings.js';
 
-const SCREENS = { home, workout, progress, programs, import: importView, settings };
+const SCREENS = { home, workout, summary, progress, programs, import: importView, settings };
 // Which bottom tab is highlighted for each screen.
-const TAB_FOR = { home: 'home', workout: 'home', progress: 'progress', programs: 'programs', import: 'programs', settings: 'settings' };
+const TAB_FOR = { home: 'home', workout: 'home', summary: 'home', progress: 'progress', programs: 'programs', import: 'programs', settings: 'settings' };
 
 /** "#/progress/abc?from=ai" -> { name: 'progress', params: ['abc'], query: URLSearchParams } */
 export function parseHash(hash) {

@@ -1,6 +1,6 @@
 import { suite, eq, deepEq, ok } from './harness.js';
 import {
-  newId, defaultState, weekNumber, programComplete, startWorkout, updateSet, finishWorkout,
+  newId, tickSet, addSet, defaultState, weekNumber, programComplete, startWorkout, updateSet, finishWorkout,
   discardWorkout, deleteProgram, hydrateState, repeatProgram, setActiveProgram, addExercise, skipExercise, swapExercise,
 } from '../js/lib/session.js';
 import { baseState, finished, rowEntry, PROGRAM } from './fixtures.js';
@@ -97,4 +97,25 @@ test('switching programs keeps each program\'s place', () => {
   eq(s.settings.programDaysDone, 0); eq(s.settings.nextDayIndex, 0);
   s = setActiveProgram(s, 'prog1');
   eq(s.settings.programDaysDone, 9); eq(s.settings.nextDayIndex, 1);
+});
+
+test('ticking a set saves its values and the time', () => {
+  const s = tickSet(startWorkout(baseState(), dayA, NOW), 0, 0, { weight: 30, reps: 9 }, LATER);
+  deepEq(s.draft.entries[0].sets[0], { weight: 30, reps: 9, seconds: null, done: true, doneAt: LATER.toISOString() });
+});
+test('unticking a set clears its time', () => {
+  let s = tickSet(startWorkout(baseState(), dayA, NOW), 0, 0, {}, NOW);
+  s = tickSet(s, 0, 0, {}, LATER);
+  eq(s.draft.entries[0].sets[0].done, false); eq(s.draft.entries[0].sets[0].doneAt, null);
+});
+test('an added set does not copy the previous set\'s time', () => {
+  let s = tickSet(startWorkout(baseState(), dayA, NOW), 0, 3, { weight: 30, reps: 9 }, LATER);
+  s = addSet(s, 0);
+  eq(s.draft.entries[0].sets[4].done, false); eq(s.draft.entries[0].sets[4].doneAt, undefined);
+});
+test('finishing saves the body weight of the day', () => {
+  const base = baseState();
+  const s = startWorkout({ ...base, settings: { ...base.settings, bodyWeightKg: 80 } }, dayA, NOW);
+  eq(finishWorkout(s, LATER).workouts[0].bodyWeightKg, 80);
+  eq('bodyWeightKg' in finishWorkout(startWorkout(baseState(), dayA, NOW), LATER).workouts[0], false);
 });

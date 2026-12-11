@@ -4,12 +4,13 @@ import { h, toast, shareText } from './dom.js';
 import { update } from '../store.js';
 import { buildAskAiPrompt, localDate } from '../lib/prompts.js';
 import { serializeBackup, parseBackup, restoreBackup, undoRestore, markBackedUp } from '../lib/backup.js';
+import { toKg, fromKg } from '../lib/timing.js';
 
 const ALL_KEYS = ['exercises', 'programs', 'workouts', 'settings', 'draft', 'restoreSnapshot'];
 const ASK_WEEKS = 6;
 
 export function render(root, state) {
-  root.append(h('h1', {}, 'Settings'), askAiCard(state), backupCard(state), equipmentCard(state), exercisesCard(state));
+  root.append(h('h1', {}, 'Settings'), askAiCard(state), backupCard(state), weightCard(state), equipmentCard(state), exercisesCard(state));
 }
 
 function askAiCard(state) {
@@ -64,6 +65,27 @@ function backupCard(state) {
         },
       }, 'Undo restore')),
     file);
+}
+
+function weightCard(state) {
+  const { units, bodyWeightKg } = state.settings;
+  const shown = () => (bodyWeightKg ? String(fromKg(bodyWeightKg, units)) : '');
+  const err = h('p', { class: 'error small', style: 'margin:4px 0 0' });
+  const input = h('input', { id: 'body-weight', type: 'number', inputmode: 'decimal', min: '0', step: '0.1' });
+  input.value = shown();
+  input.addEventListener('change', () => {
+    const v = parseFloat(input.value);
+    const kg = input.value === '' ? null : toKg(v, units);
+    if (kg !== null && !(kg >= 30 && kg <= 300)) {
+      err.textContent = `That doesn't look like a body weight in ${units}.`;
+      return;
+    }
+    update((s) => ({ ...s, settings: { ...s.settings, bodyWeightKg: kg } }), ['settings']).then(() => toast('Weight saved'));
+  });
+  return h('div', { class: 'card' },
+    h('h2', { style: 'margin-top:0' }, 'Your weight'),
+    h('p', { class: 'muted small' }, 'Used only to estimate calories. It stays on this phone and in your backup files.'),
+    h('label', { for: 'body-weight' }, `Body weight (${units})`), input, err);
 }
 
 function equipmentCard(state) {

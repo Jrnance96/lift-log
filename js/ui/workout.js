@@ -3,9 +3,10 @@
 import { h, toast } from './dom.js';
 import { update } from '../store.js';
 import {
-  addExercise, skipExercise, swapExercise, addSet, removeSet, updateSet, finishWorkout, discardWorkout, newId,
+  addExercise, skipExercise, swapExercise, addSet, removeSet, updateSet, tickSet, finishWorkout, discardWorkout, newId,
 } from '../lib/session.js';
 import { historyFor, computeTarget } from '../lib/progression.js';
+import { lastSetAt, fmtClock } from '../lib/timing.js';
 
 const ARROW = { up: '↑', hold: '→', drop: '↓', maxed: '', none: '' };
 
@@ -40,7 +41,8 @@ export function render(root, state) {
   }
   const { units, dumbbell: eq } = state.settings;
   root.append(h('h1', {}, d.dayName || 'Free workout'),
-    d.week && h('p', { class: 'muted' }, `${d.programName} · Week ${d.week}`));
+    d.week ? h('p', { class: 'muted' }, `${d.programName} · Week ${d.week}`) : '',
+    timerBar(d));
 
   d.entries.forEach((entry, ei) => root.append(entryCard(state, entry, ei, units, eq)));
 
@@ -62,9 +64,28 @@ export function render(root, state) {
     if (unticked && !confirm('Some sets aren\'t ticked. Finish anyway? Unticked sets won\'t count.')) return;
     update((s) => finishWorkout(s, new Date()), ['draft', 'workouts', 'settings', 'restoreSnapshot']).then(() => {
       toast('Workout saved');
-      location.hash = '#/home';
+      location.hash = `#/summary/${d.id}`;
     });
   }
+}
+
+/** Running total and time since the last set, worked out from the clock so it's right after the screen was off. */
+function timerBar(draft) {
+  const total = h('strong', { class: 'num' });
+  const since = h('strong', { class: 'num' });
+  const bar = h('div', { class: 'timer', role: 'timer', 'aria-live': 'off' },
+    h('span', {}, 'Total ', total), h('span', {}, 'Since last set ', since));
+  const start = Date.parse(draft.startedAt);
+  const last = lastSetAt(draft);
+  const tick = () => {
+    const now = Date.now();
+    total.textContent = fmtClock(now - start);
+    since.textContent = last === null ? '—' : fmtClock(now - last);
+  };
+  tick();
+  // Each render makes a new bar; the old one's clock stops once it's off the page.
+  const id = setInterval(() => { if (bar.isConnected) tick(); else clearInterval(id); }, 1000);
+  return bar;
 }
 
 function entryCard(state, entry, ei, units, eq) {
@@ -106,9 +127,10 @@ function entryCard(state, entry, ei, units, eq) {
         onclick: () => {
           const values = {};
           row.querySelectorAll('input').forEach((el) => { values[el.dataset.field] = num(el.value); });
-          update((s) => updateSet(s, ei, si, { ...values, done: !set.done }), ['draft']);
+          update((s) => tickSet(s, ei, si, values, new Date()), ['draft']);
         },
-      }, '✓'));
+      }, '✓'),
+      set.done && set.doneAt && h('span', { class: 'set-time num' }, `Done at ${fmtClock(Date.parse(set.doneAt) - Date.parse(state.draft.startedAt))}`));
     card.append(row);
   });
 

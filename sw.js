@@ -1,6 +1,6 @@
 // Offline support: cache the app shell, serve it cache-first.
 // Bump CACHE whenever any app file changes so phones pick up the new version.
-const CACHE = 'liftlog-v1';
+const CACHE = 'liftlog-v2';
 const SHELL = [
   './',
   'index.html',
@@ -20,9 +20,11 @@ const SHELL = [
   'js/lib/prompts.js',
   'js/lib/backup.js',
   'js/lib/chart.js',
+  'js/lib/timing.js',
   'js/ui/dom.js',
   'js/ui/home.js',
   'js/ui/workout.js',
+  'js/ui/summary.js',
   'js/ui/progress.js',
   'js/ui/programs.js',
   'js/ui/importView.js',

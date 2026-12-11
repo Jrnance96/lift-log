@@ -2,6 +2,7 @@
 
 import { historyFor, workingWeight, classify } from './progression.js';
 import { weekNumber } from './session.js';
+import { workoutMs } from './timing.js';
 
 /** @typedef {import('./types.js').State} State */
 /** @typedef {import('./types.js').Settings} Settings */
@@ -46,6 +47,14 @@ export function localDate(iso) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+/** "2026-11-28 18:05, 52 min" — enough for Claude to find the same workout on the watch. */
+function whenAndHowLong(w) {
+  const d = new Date(w.startedAt);
+  const time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const min = Math.round((workoutMs(w) ?? 0) / 60000);
+  return `${localDate(w.startedAt)} ${time}${min ? `, ${min} min` : ''}`;
+}
+
 const fmtSet = (s) => (s.seconds ? `${s.seconds}s` : s.weight ? `${s.weight}×${s.reps}` : `${s.reps} reps`);
 
 /** Prompt to paste into the Claude app together with a program PDF. */
@@ -87,7 +96,7 @@ export function buildAskAiPrompt(state, now, weeks = 6) {
       .map((e) => [e, e.sets.filter((s) => s.done)])
       .filter(([, done]) => done.length)
       .map(([e, done]) => `${e.exerciseName} ${done.map(fmtSet).join(', ')}`);
-    if (parts.length) lines.push(`${localDate(w.finishedAt)} ${w.dayName || 'Free workout'}: ${parts.join('; ')}`);
+    if (parts.length) lines.push(`${whenAndHowLong(w)}, ${w.dayName || 'Free workout'}: ${parts.join('; ')}`);
   }
 
   const maxed = state.exercises.filter((ex) => {
@@ -101,6 +110,8 @@ export function buildAskAiPrompt(state, now, weeks = 6) {
     '',
     'Please review my progress, point out lifts that have stalled or regressed, and suggest what to change.',
     'Keep in mind my dumbbells only go up in fixed steps.',
+    `My COROS watch records these workouts and my runs. If you have a COROS connector, look up the last ${weeks} weeks: heart rate and calories for the workouts above (match by date and start time), my runs, training load, sleep and recovery. Use them in the review, including how my running and lifting affect each other.`,
+    'If COROS is not connected or a number is missing, say so plainly and review what is here; never guess a number.',
     'If you suggest changes to my workouts, end your reply with one import block in this format so I can paste it into the app:',
     '',
     FORMAT_SPEC,

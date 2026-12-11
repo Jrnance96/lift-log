@@ -34,3 +34,16 @@ test('localDate uses the local calendar day', () => {
   const d = new Date(2026, 10, 30, 23, 30); // 11:30 pm local on Nov 30
   ok(localDate(d.toISOString()) === '2026-11-30', localDate(d.toISOString()));
 });
+
+test('ask prompt gives start time and length so Claude can match the watch', () => {
+  const start = new Date(2026, 10, 28, 18, 5);
+  const row = rowEntry(30, [10]);
+  row.sets[0].doneAt = new Date(2026, 10, 28, 18, 57).toISOString();
+  const w = finished('t', new Date(2026, 10, 28, 19, 30).toISOString(), [row], { startedAt: start.toISOString(), dayName: 'Timed Day' });
+  has(buildAskAiPrompt(baseState({ workouts: [w] }), NOW), '2026-11-28 18:05, 52 min, Timed Day: Test Row');
+});
+test('ask prompt asks for COROS data, and for a plain answer if it is missing', () => { has(ask, 'COROS'); has(ask, 'my runs'); has(ask, 'not connected'); });
+test('ask prompt never includes body weight', () => {
+  const p = buildAskAiPrompt({ ...state, settings: { ...state.settings, bodyWeightKg: 83.7 } }, NOW);
+  lacks(p, '83.7');
+});

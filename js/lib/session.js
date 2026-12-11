@@ -25,6 +25,7 @@ export function defaultState() {
       programDaysDone: 0,
       positions: {}, // saved place in programs that aren't active: { [programId]: { nextDayIndex, programDaysDone } }
       lastBackupAt: null,
+      bodyWeightKg: null, // always kg, so changing the units label can't change the weight
     },
     draft: null,
     restoreSnapshot: null,
@@ -124,9 +125,17 @@ export function updateSet(state, entryIndex, setIndex, patch) {
   return withSets(state, entryIndex, (sets) => sets.map((s, i) => (i === setIndex ? { ...s, ...patch } : s)));
 }
 
+/** Tick or untick a set, saving the typed values and the time it was done. */
+export function tickSet(state, entryIndex, setIndex, values, now) {
+  const done = !state.draft.entries[entryIndex].sets[setIndex].done;
+  return updateSet(state, entryIndex, setIndex, { ...values, done, doneAt: done ? now.toISOString() : null });
+}
+
 /** Save the draft as a finished workout and advance the program rotation. */
 export function finishWorkout(state, now) {
   const workout = { ...state.draft, finishedAt: now.toISOString() };
+  // Keep the weight of the day, so a later weight change doesn't rewrite old calorie estimates.
+  if (state.settings.bodyWeightKg) workout.bodyWeightKg = state.settings.bodyWeightKg;
   let settings = state.settings;
   const program = state.programs.find((p) => p.id === workout.programId);
   if (program && program.id === settings.activeProgramId && workout.dayIndex !== undefined) {
