@@ -23,15 +23,20 @@ function lastSummary(entry) {
   return done.map((s) => `${s.weight}×${s.reps}`).join(', ');
 }
 
-function targetText(t, units, item) {
-  if (t.kind === 'none') return item.seconds !== undefined ? `First time — aim for ${item.seconds}s` : 'First time — pick a weight you can do for the rep range';
+function targetText(t, units, item, load) {
+  if (t.kind === 'none') {
+    if (item.seconds !== undefined) return `First time — aim for ${item.seconds}s`;
+    if (load === 'bodyweight') return 'First time — aim for the rep range';
+    return `First time — pick a ${load === 'band' ? 'band' : 'weight'} you can do for the rep range`;
+  }
+  if (t.flag === 'band') return `Next band up: ${t.reps.length}×${t.reps[0]} ↑`;
   if (t.kind === 'maxed') return `${t.weight} ${units} maxed — add a set or slow the tempo`;
   if (t.seconds) return `Target: ${t.seconds.length}×${t.seconds[0]}s ${ARROW[t.kind]}`;
   const reps = new Set(t.reps).size === 1 ? `${t.reps.length}×${t.reps[0]}` : t.reps.join('/');
   return `Target: ${reps}${t.weight !== null ? ` @ ${t.weight} ${units}` : ' reps'} ${ARROW[t.kind]}`;
 }
 
-const prescription = (item) => (!item ? '' : item.seconds !== undefined ? `${item.sets} × ${item.seconds}s` : `${item.sets} × ${item.repMin}–${item.repMax}`);
+const prescription = (item) => (!item ? '' : item.seconds !== undefined ? `${item.sets} × ${item.seconds}s` : `${item.sets} × ${item.repMin === item.repMax ? item.repMin : `${item.repMin}–${item.repMax}`}`);
 
 export function render(root, state) {
   const d = state.draft;
@@ -94,7 +99,7 @@ function entryCard(state, entry, ei, units, eq) {
   const item = entry.item || { exerciseId: entry.exerciseId, sets: entry.sets.length, repMin: 6, repMax: 10 };
   const t = ex ? computeTarget(item, ex, history, eq) : { kind: 'none' };
   const timed = item.seconds !== undefined;
-  const bodyweight = ex?.load === 'bodyweight';
+  const noWeight = Boolean(ex) && ex.load !== 'dumbbell';
 
   const card = h('div', { class: 'card' },
     h('div', { class: 'ex-head' },
@@ -103,7 +108,7 @@ function entryCard(state, entry, ei, units, eq) {
         h('button', { class: 'ghost', 'aria-label': `Swap ${entry.exerciseName}`, onclick: () => pickExercise(state, (id) => update((s) => swapExercise(s, ei, id), ['draft'])) }, '⇄'),
         h('button', { class: 'ghost', 'aria-label': `Skip ${entry.exerciseName}`, onclick: () => { if (confirm(`Skip ${entry.exerciseName} today?`)) update((s) => skipExercise(s, ei), ['draft']); } }, '✕'))),
     history[0] && h('div', { class: 'muted small num' }, `Last: ${lastSummary(history[0])}`),
-    h('div', { class: `target small ${t.kind}` }, targetText(t, units, item)));
+    h('div', { class: `target small ${t.kind}` }, targetText(t, units, item, ex?.load)));
 
   entry.sets.forEach((set, si) => {
     const patch = (p) => update((s) => updateSet(s, ei, si, p), ['draft'], { silent: true });
@@ -115,10 +120,10 @@ function entryCard(state, entry, ei, units, eq) {
     };
     const fields = timed
       ? [input('seconds', 'seconds', { placeholder: 's' })]
-      : bodyweight
+      : noWeight
         ? [input('reps', 'reps', { placeholder: 'reps' })]
         : [input('weight', `weight (${units})`, { step: String(eq.step), placeholder: units }), h('span', { class: 'x' }, '×'), input('reps', 'reps', { placeholder: 'reps' })];
-    const row = h('div', { class: `set${timed || bodyweight ? ' timed' : ''}${set.done ? ' done' : ''}` },
+    const row = h('div', { class: `set${timed || noWeight ? ' timed' : ''}${set.done ? ' done' : ''}` },
       h('span', { class: 'n' }, String(si + 1)),
       fields,
       h('button', {
@@ -156,7 +161,7 @@ function pickExercise(state, onPick) {
 
   const name = h('input', { placeholder: 'Exercise name', 'aria-label': 'New exercise name' });
   const measure = h('select', { 'aria-label': 'Measured in' }, h('option', { value: 'reps' }, 'Reps'), h('option', { value: 'time' }, 'Time (seconds)'));
-  const load = h('select', { 'aria-label': 'Equipment' }, h('option', { value: 'dumbbell' }, 'Dumbbells'), h('option', { value: 'bodyweight' }, 'Bodyweight'));
+  const load = h('select', { 'aria-label': 'Equipment' }, h('option', { value: 'dumbbell' }, 'Dumbbells'), h('option', { value: 'bodyweight' }, 'Bodyweight'), h('option', { value: 'band' }, 'Bands'));
   const create = () => {
     const n = name.value.trim();
     if (!n) { name.focus(); return; }

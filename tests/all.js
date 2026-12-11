@@ -8,3 +8,5 @@ import './backup.test.js';
 import './chart.test.js';
 import './store.test.js';
 import './timing.test.js';
+import './schedule.test.js';
+import './runs.test.js';

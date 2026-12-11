@@ -3,6 +3,7 @@
 import { h, toast } from './dom.js';
 import { update } from '../store.js';
 import { setActiveProgram, deleteProgram } from '../lib/session.js';
+import { hasSchedule, fmtDay } from '../lib/schedule.js';
 
 const ORIGIN = { pdf: 'from PDF', ai: 'from Claude', manual: 'manual' };
 
@@ -27,6 +28,7 @@ function renderList(root, state) {
     root.append(h('div', { class: `card${active ? ' hero' : ''}` },
       h('div', { class: 'row spread' }, h('h3', {}, p.name), active && h('span', { class: 'badge on' }, 'Active')),
       h('p', { class: 'muted small' }, `${p.days.length} day${p.days.length === 1 ? '' : 's'}${p.weeks ? ` · ${p.weeks} weeks` : ''} · ${ORIGIN[p.origin] || p.origin}`),
+      hasSchedule(p) && h('p', { class: 'muted small' }, `Calendar: ${fmtDay(p.schedule[0].date)} to ${fmtDay(p.schedule[p.schedule.length - 1].date)}`),
       h('div', { class: 'row wrap' },
         !active && h('button', { class: 'primary', onclick: () => update((s) => setActiveProgram(s, p.id), ['settings']) }, 'Set active'),
         h('a', { class: 'btn', href: `#/programs/${p.id}` }, 'View days'),

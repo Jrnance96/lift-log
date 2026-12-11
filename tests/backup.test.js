@@ -7,7 +7,7 @@ const test = suite('backup');
 const NOW = new Date('2026-11-30T10:00:00Z');
 const daysAgo = (n) => new Date(NOW - n * 864e5).toISOString();
 const withWorkout = baseState({ workouts: [finished('w1', daysAgo(1), [rowEntry(30, [10])])] });
-const core = (s) => ({ exercises: s.exercises, programs: s.programs, workouts: s.workouts, settings: s.settings, draft: s.draft });
+const core = (s) => ({ exercises: s.exercises, programs: s.programs, workouts: s.workouts, runs: s.runs, settings: s.settings, draft: s.draft });
 
 test('roundtrip', () => {
   const text = serializeBackup(withWorkout, NOW);
@@ -40,4 +40,16 @@ test('backupDue 14 days', () => {
 test('never backed up: due 14 days after the first workout', () => {
   const first = (d) => baseState({ workouts: [finished('w0', daysAgo(d), [rowEntry(30, [10])]), finished('w1', daysAgo(1), [rowEntry(30, [10])])] });
   eq(backupDue(first(13), NOW), false); eq(backupDue(first(15), NOW), true);
+});
+test('runs are backed up, and older backups without runs still restore', () => {
+  const s = { ...withWorkout, runs: [{ id: 'r', date: '2026-11-29', miles: 3 }] };
+  eq(parseBackup(serializeBackup(s, NOW)).data.runs.length, 1);
+  const old = JSON.parse(serializeBackup(s, NOW)); delete old.data.runs;
+  const r = parseBackup(JSON.stringify(old)); ok(r.ok, r.error); deepEq(r.data.runs, []);
+});
+test('runs alone can make a backup due', () =>
+  eq(backupDue({ ...defaultState(), runs: [{ id: 'r', loggedAt: daysAgo(15) }] }, NOW), true));
+test('undoing a restore made before runs existed still works', () => {
+  const { runs, ...old } = defaultState();
+  deepEq(undoRestore({ ...defaultState(), restoreSnapshot: old }).runs, []);
 });

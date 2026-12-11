@@ -2,7 +2,7 @@
 
 const DB_NAME = 'liftlog';
 const STORE = 'kv';
-const KEYS = ['exercises', 'programs', 'workouts', 'settings', 'draft', 'restoreSnapshot'];
+const KEYS = ['exercises', 'programs', 'workouts', 'runs', 'settings', 'draft', 'restoreSnapshot'];
 
 let dbPromise = null;
 

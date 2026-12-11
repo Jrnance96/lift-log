@@ -6,7 +6,7 @@ import { buildAskAiPrompt, localDate } from '../lib/prompts.js';
 import { serializeBackup, parseBackup, restoreBackup, undoRestore, markBackedUp } from '../lib/backup.js';
 import { toKg, fromKg } from '../lib/timing.js';
 
-const ALL_KEYS = ['exercises', 'programs', 'workouts', 'settings', 'draft', 'restoreSnapshot'];
+const ALL_KEYS = ['exercises', 'programs', 'workouts', 'runs', 'settings', 'draft', 'restoreSnapshot'];
 const ASK_WEEKS = 6;
 
 export function render(root, state) {
@@ -18,7 +18,7 @@ function askAiCard(state) {
   const n = state.workouts.filter((w) => w.finishedAt && Date.parse(w.finishedAt) >= cutoff).length;
   return h('div', { class: 'card', id: 'ask-ai' },
     h('h2', { style: 'margin-top:0' }, 'Ask AI'),
-    h('p', { class: 'muted small' }, `Sends your last ${ASK_WEEKS} weeks (${n} workout${n === 1 ? '' : 's'}), your program and your dumbbell range to the Claude app for a review. If Claude suggests new workouts, paste its reply back to add them.`),
+    h('p', { class: 'muted small' }, `Sends your last ${ASK_WEEKS} weeks of workouts (${n}) and runs, your plan and your dumbbell range to the Claude app for a review. If Claude suggests changes, paste its reply back to add them.`),
     h('button', {
       class: 'primary block',
       onclick: () => shareText(buildAskAiPrompt(state, new Date(), ASK_WEEKS), 'Summary copied — paste it into Claude'),

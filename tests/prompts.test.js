@@ -1,6 +1,6 @@
 import { suite, ok } from './harness.js';
-import { FORMAT_SPEC, buildImportPrompt, buildAskAiPrompt, localDate } from '../js/lib/prompts.js';
-import { baseState, finished, rowEntry } from './fixtures.js';
+import { FORMAT_SPEC, COACH_SPEC, buildRunPrompt, buildImportPrompt, buildAskAiPrompt, localDate } from '../js/lib/prompts.js';
+import { baseState, planState, finished, rowEntry } from './fixtures.js';
 const test = suite('prompts');
 
 const NOW = new Date('2026-11-30T10:00:00Z');
@@ -47,3 +47,20 @@ test('ask prompt never includes body weight', () => {
   const p = buildAskAiPrompt({ ...state, settings: { ...state.settings, bodyWeightKg: 83.7 } }, NOW);
   lacks(p, '83.7');
 });
+
+const onPlan = planState({ runs: [{ id: 'r', date: '2027-03-07', miles: 4, seconds: 2400, avgHr: 142, effort: 3 }] });
+const MON = new Date(2027, 2, 8, 9);
+test('ask prompt covers the plan: last week, this week, next week', () => {
+  const p = buildAskAiPrompt(onPlan, MON);
+  has(p, 'Test Plan, Week 2 of 3'); has(p, 'Build');
+  has(p, '2027-03-04 LIFT Test A: missed'); has(p, '2027-03-07 RUN Long run, 4 mi, Easy: done, 4 mi in 40:00 (10:00 /mi), avg HR 142, effort 3/10');
+  has(p, '2027-03-08 RUN Easy run, 3 mi: not done yet'); has(p, '2027-03-16 LIFT Test A'); has(p, COACH_SPEC);
+});
+test('ask prompt lists runs off the plan too', () => has(buildAskAiPrompt(baseState({ runs: [{ id: 'r', date: '2026-11-20', miles: 3 }] }), NOW), '2026-11-20: 3 mi'));
+test('ask prompt without runs or a calendar stays the same', () => lacks(ask, 'Runs in the last'));
+test('run prompt is about that run, and starts a conversation', () => {
+  const p = buildRunPrompt(onPlan, onPlan.runs[0], MON);
+  has(p, 'Planned: Long run, 4 mi, Easy'); has(p, 'Logged: 4 mi in 40:00'); has(p, 'COROS'); has(p, 'ask me'); has(p, COACH_SPEC);
+});
+test('run prompt works for a run that was not planned', () => has(buildRunPrompt(baseState(), { id: 'r', date: '2026-11-20', miles: 3 }, NOW), 'not on my plan'));
+test('import prompt explains dated plans', () => has(buildImportPrompt([], state.settings), '"schedule"'));

@@ -142,6 +142,23 @@ label { display: block; font-size: 0.875rem; color: var(--muted); margin: 12px 0
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .sum-ex + .sum-ex { margin-top: 16px; }
 
+/* Training calendar */
+.badge.lift { background: var(--accent); color: var(--accent-ink); }
+.badge.run { background: var(--chart-2); color: var(--bg); }
+.hero .badge { flex: none; }
+.done-line { color: var(--up); font-weight: 600; }
+.list .wk-row { justify-content: flex-start; gap: 12px; }
+.wk-row .badge { flex: none; min-width: 48px; text-align: center; }
+.wk-row.now { font-weight: 600; }
+.wk-status { flex: none; font-size: 0.875rem; color: var(--muted); }
+.wk-status.done { color: var(--up); font-size: 1.1rem; font-weight: 700; }
+.wk-status.today { color: var(--up); font-weight: 600; }
+.miles { margin: 4px 0 8px; }
+.bar { height: 6px; margin-top: 4px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--chart-2); border-radius: 999px; }
+.check { display: flex; align-items: center; gap: 12px; min-height: var(--tap); color: var(--text); font-size: 1rem; }
+.check input { width: 24px; min-height: 24px; flex: none; accent-color: var(--accent); }
+
 /* Lists */
 .list { list-style: none; margin: 0; padding: 0; }
 .list > li { border-bottom: 1px solid var(--line); }

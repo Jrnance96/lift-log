@@ -35,3 +35,25 @@ export const rowEntry = (weight, reps) => ({
   exerciseId: 'x', exerciseName: 'Test Row',
   sets: reps.map((r) => ({ weight, reps: r, done: true })),
 });
+
+// A made-up dated plan. 2027-03-04 is a Thursday, so Week 1 is Mar 4–7 and Week 2 starts Monday Mar 8.
+export const PLAN = {
+  ...PROGRAM, id: 'plan1', name: 'Test Plan', weeks: 3, weekNotes: ['Go light', 'Build'],
+  schedule: [
+    { date: '2027-03-04', type: 'lift', dayId: 'dA', maxSets: 2 },
+    { date: '2027-03-05', type: 'rest' },
+    { date: '2027-03-07', type: 'run', title: 'Long run', miles: 4, detail: 'Easy' },
+    { date: '2027-03-08', type: 'run', title: 'Easy run', miles: 3 },
+    { date: '2027-03-09', type: 'lift', dayId: 'dB' },
+    { date: '2027-03-14', type: 'run', title: 'Long run', miles: 5 },
+    { date: '2027-03-16', type: 'lift', dayId: 'dA', halfSets: true },
+  ],
+};
+
+export function planState(extra = {}) {
+  const s = baseState();
+  return { ...s, programs: [PLAN], settings: { ...s.settings, activeProgramId: 'plan1' }, ...extra };
+}
+
+/** Local time on a day, as ISO. */
+export const onDay = (y, m, d, hr = 10) => new Date(y, m - 1, d, hr).toISOString();

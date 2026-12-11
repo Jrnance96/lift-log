@@ -2,6 +2,7 @@
 // Every function is pure: it returns a new State and never mutates its input.
 
 import { historyFor, computeTarget, itemForFreeWorkout } from './progression.js';
+import { hasSchedule, weekOf, sessionsOn, adjustItem, localDay } from './schedule.js';
 
 /** @typedef {import('./types.js').State} State */
 /** @typedef {import('./types.js').Item} Item */
@@ -17,6 +18,7 @@ export function defaultState() {
     exercises: [],
     programs: [],
     workouts: [],
+    runs: [],
     settings: {
       units: 'lb',
       dumbbell: { min: 5, max: 55, step: 2.5 },
@@ -40,6 +42,7 @@ export function hydrateState(partial) {
     ...d,
     ...p,
     settings: { ...d.settings, ...(p.settings || {}), dumbbell: { ...d.settings.dumbbell, ...(p.settings?.dumbbell || {}) } },
+    runs: p.runs ?? [],
     draft: p.draft ?? null,
     restoreSnapshot: p.restoreSnapshot ?? null,
   };
@@ -69,15 +72,25 @@ function makeEntry(state, exercise, item) {
   return { exerciseId: exercise.id, exerciseName: exercise.name, item, sets };
 }
 
-/** Start a workout from a program day ({programId, dayIndex}) or a free workout (null). */
+/** Start a workout from a program day ({programId, dayIndex}, plus date for a scheduled one) or a free workout (null). */
 export function startWorkout(state, from, now) {
   const draft = { id: newId(), startedAt: now.toISOString(), entries: [] };
   if (from) {
     const program = state.programs.find((p) => p.id === from.programId);
     const day = program.days[from.dayIndex];
     Object.assign(draft, { programId: program.id, programName: program.name, dayIndex: from.dayIndex, dayName: day.name });
-    if (program.id === state.settings.activeProgramId) draft.week = weekNumber(state.settings, program);
-    draft.entries = day.items
+    let items = day.items;
+    if (hasSchedule(program)) {
+      draft.week = weekOf(program, from.date ?? localDay(now));
+      const session = from.date && sessionsOn(program, from.date).find((s) => s.dayId === day.id);
+      if (session) {
+        draft.scheduleDate = from.date;
+        items = items.map((i) => adjustItem(i, session));
+      }
+    } else if (program.id === state.settings.activeProgramId) {
+      draft.week = weekNumber(state.settings, program);
+    }
+    draft.entries = items
       .map((item) => [findExercise(state, item.exerciseId), item])
       .filter(([ex]) => ex)
       .map(([ex, item]) => makeEntry(state, ex, item));

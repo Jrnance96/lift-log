@@ -29,14 +29,25 @@ export function render(root, state, _params, query) {
   const area = h('textarea', { id: 'paste', placeholder: 'Paste Claude\'s whole reply here', value: pasted });
   area.addEventListener('input', () => { pasted = area.value; });
   const out = h('div', { id: 'preview' });
+  const file = h('input', { type: 'file', accept: '.json,.txt,application/json,text/plain', style: 'display:none', 'aria-label': 'Plan file' });
+  file.addEventListener('change', async () => {
+    const f = file.files[0];
+    file.value = '';
+    if (!f) return;
+    pasted = await f.text();
+    area.value = pasted;
+    preview = buildPreview(pasted, state);
+    draw();
+  });
 
   root.append(h('div', { class: 'card' },
     !fromAi && h('div', { class: 'eyebrow' }, 'Step 2'),
-    h('label', { for: 'paste' }, 'Claude\'s reply'),
+    h('label', { for: 'paste' }, 'Claude\'s reply, or a plan file'),
     area,
     h('div', { class: 'row', style: 'margin-top:12px' },
       h('button', { class: 'primary grow', onclick: () => { preview = buildPreview(pasted, state); draw(); } }, 'Preview'),
       h('button', { onclick: () => { pasted = ''; preview = null; area.value = ''; draw(); } }, 'Clear')),
+    h('button', { class: 'block', style: 'margin-top:8px', onclick: () => file.click() }, 'Open a file…'), file,
     out));
 
   function draw() {
@@ -57,9 +68,15 @@ export function render(root, state, _params, query) {
       sel.addEventListener('change', () => { choices[m.importName] = sel.value; });
       out.append(h('label', {}, `"${m.importName}" looks like an exercise you already have`), sel);
     }
+    let activate = null;
+    if (plan.programs.length && state.settings.activeProgramId) {
+      activate = h('input', { type: 'checkbox', id: 'activate' });
+      activate.checked = plan.programs.some((p) => p.src.schedule?.length);
+      out.append(h('label', { class: 'check', for: 'activate' }, activate, `Switch to "${plan.programs[0].name}" now`));
+    }
     out.append(h('button', {
       class: 'primary block', style: 'margin-top:16px',
-      onclick: () => save(plan, choices, fromAi ? 'ai' : 'pdf'),
+      onclick: () => save(plan, choices, fromAi ? 'ai' : 'pdf', activate?.checked ?? true),
     }, 'Save'));
   }
   draw();
@@ -70,19 +87,21 @@ function buildPreview(text, state) {
   if (!ex.ok) return { errors: [ex.error] };
   const v = validateImport(ex.value);
   if (!v.ok) return { errors: v.errors };
-  return { plan: planImport(v.data, state), choices: {} };
+  const plan = planImport(v.data, state);
+  return plan.errors.length ? { errors: plan.errors } : { plan, choices: {} };
 }
 
-async function save(plan, choices, origin) {
-  await update((s) => {
-    const before = new Set(s.programs.map((p) => p.id));
-    let next = applyImport(s, plan, choices, origin, new Date());
-    const first = next.programs.find((p) => !before.has(p.id));
-    if (!next.settings.activeProgramId && first) next = setActiveProgram(next, first.id);
-    return next;
-  }, ['exercises', 'programs', 'settings']);
+async function save(plan, choices, origin, activate) {
+  // Cleared first, so a double tap can't import twice.
+  if (!preview) return;
   pasted = '';
   preview = null;
-  toast(plan.programs.length === 1 ? 'Program imported' : `${plan.programs.length} programs imported`);
-  location.hash = '#/programs';
+  await update((s) => {
+    const before = new Set(s.programs.map((p) => p.id));
+    const next = applyImport(s, plan, choices, origin, new Date());
+    const first = next.programs.find((p) => !before.has(p.id));
+    return first && activate ? setActiveProgram(next, first.id) : next;
+  }, ['exercises', 'programs', 'settings', 'runs']);
+  toast(plan.programs.length ? 'Program imported' : 'Saved');
+  location.hash = plan.programs.length && !activate ? '#/programs' : '#/home';
 }

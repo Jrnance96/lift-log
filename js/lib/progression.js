@@ -57,6 +57,11 @@ export function classify(entry, item, eq) {
   return 'neutral';
 }
 
+/** Judge a past session on the sets prescribed then, so a light week doesn't count as a miss. */
+function itemThen(entry, item) {
+  return entry.item && entry.item.sets < item.sets ? { ...item, sets: entry.item.sets } : item;
+}
+
 function target(kind, weight, reps, seconds = null, flag = null) {
   return { kind, weight, reps, seconds, flag };
 }
@@ -69,23 +74,27 @@ export function computeTarget(item, exercise, history, eq) {
   if (exercise.measure === 'time' || item.seconds !== undefined) {
     const secs = doneSets(last).map((s) => s.seconds || 0);
     const base = Math.max(item.seconds ?? 0, Math.min(...secs));
-    const hit = classify(last, item, eq) === 'hit';
+    const hit = !item.hold && classify(last, itemThen(last, item), eq) === 'hit';
     return target(hit ? 'up' : 'hold', null, null, fill(item.sets, hit ? base + TIME_STEP_S : base));
   }
 
   if (exercise.load === 'bodyweight') {
     const best = Math.max(...doneSets(last).map((s) => s.reps || 0));
-    return target('up', null, fill(item.sets, best + 1));
+    return item.hold ? target('hold', null, fill(item.sets, best)) : target('up', null, fill(item.sets, best + 1));
   }
 
   const ww = workingWeight(last, eq);
-  const verdict = classify(last, item, eq);
+  // A recovery week (item.hold) repeats the last weight and reps whatever happened.
+  const verdict = item.hold ? 'neutral' : classify(last, itemThen(last, item), eq);
   const prev = history[1];
-  if (prev && verdict === 'miss' && ww !== null && workingWeight(prev, eq) === ww && classify(prev, item, eq) === 'miss') {
+  if (prev && verdict === 'miss' && ww !== null && workingWeight(prev, eq) === ww && classify(prev, itemThen(prev, item), eq) === 'miss') {
     return target('drop', dropTen(ww, eq), fill(item.sets, item.repMin));
   }
   if (verdict === 'hit' && ww === eq.max) {
     return target('maxed', ww, fill(item.sets + 1, item.repMax), null, 'maxed');
+  }
+  if (verdict === 'hit' && exercise.load === 'band') {
+    return target('up', null, fill(item.sets, item.repMin), null, 'band');
   }
   if (verdict === 'hit' && ww !== null) {
     return target('up', stepUp(ww, eq), fill(item.sets, item.repMin));
@@ -93,7 +102,7 @@ export function computeTarget(item, exercise, history, eq) {
   const lastReps = setsAtWorkingWeight(last, eq).map((s) => s.reps || 0);
   const reps = Array.from({ length: item.sets }, (_, i) => lastReps[i] ?? item.repMin);
   const firstShort = reps.findIndex((r) => r < item.repMax);
-  if (firstShort >= 0) reps[firstShort] += 1;
+  if (firstShort >= 0 && !item.hold) reps[firstShort] += 1;
   return target('hold', ww, reps);
 }
 
@@ -111,7 +120,7 @@ export function itemForFreeWorkout(exercise, history) {
 /**
  * Chart data for one exercise, oldest first. Reps exercises: heaviest done set and best
  * estimated 1RM per session. Time exercises: longest hold per session (e1rm empty).
- * Bodyweight reps exercises chart most reps in a set.
+ * Bodyweight and band exercises chart most reps in a set.
  */
 export function progressSeries(exercise, workouts) {
   const top = [];
@@ -125,7 +134,7 @@ export function progressSeries(exercise, workouts) {
     if (!done.length) continue;
     if (exercise.measure === 'time') {
       top.push({ x, y: Math.max(...done.map((s) => s.seconds || 0)) });
-    } else if (exercise.load === 'bodyweight') {
+    } else if (exercise.load !== 'dumbbell') {
       top.push({ x, y: Math.max(...done.map((s) => s.reps || 0)) });
     } else {
       const weights = done.map((s) => s.weight).filter((v) => typeof v === 'number' && v > 0);

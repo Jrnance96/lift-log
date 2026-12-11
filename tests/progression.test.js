@@ -55,3 +55,28 @@ test('progress series: time exercises chart max seconds only', () => {
   const s = progressSeries(PLANK, ws);
   deepEq(s.top.map((p) => p.y), [25]); eq(s.e1rm.length, 0);
 });
+
+const withItem = (entry, sets) => ({ ...entry, item: { ...ITEM, sets } });
+const BAND = { id: 'b', name: 'Test Band', aliases: [], measure: 'reps', load: 'band' };
+const reps = (...rs) => ({ exerciseId: 'b', exerciseName: 'Test Band', sets: rs.map((r) => ({ reps: r, done: true })) });
+
+test('a light week is judged on the sets prescribed then', () => {
+  eq(computeTarget(ITEM, DB, [withItem(sess(30, [10, 10]), 2)], EQ).kind, 'up');
+  eq(computeTarget(ITEM, DB, [withItem(sess(30, [9, 9]), 2), withItem(sess(30, [9, 9]), 2)], EQ).kind, 'hold');
+});
+test('skipping sets in a full week is still a miss', () =>
+  eq(computeTarget(ITEM, DB, [withItem(sess(30, [9, 9]), 4), withItem(sess(30, [9, 9]), 4)], EQ).kind, 'drop'));
+test('a recovery week holds the weight, even after a hit', () =>
+  deepEq(pick(computeTarget({ ...ITEM, sets: 2, hold: true }, DB, [sess(30, [10, 10, 10, 10])], EQ)), { kind: 'hold', weight: 30, reps: [10, 10] }));
+test('a recovery week holds time and bodyweight too', () => {
+  deepEq(computeTarget({ exerciseId: 'p', sets: 2, seconds: 20, hold: true }, PLANK, [timed([25, 25, 25])], EQ).seconds, [25, 25]);
+  deepEq(computeTarget({ exerciseId: 'u', sets: 2, repMin: 6, repMax: 10, hold: true }, PUSHUP, [{ sets: [{ reps: 9, done: true }] }], EQ).reps, [9, 9]);
+});
+test('bands: add reps, then move up a band', () => {
+  const item = { exerciseId: 'b', sets: 2, repMin: 10, repMax: 15 };
+  deepEq(pick(computeTarget(item, BAND, [reps(12, 12)], EQ)), { kind: 'hold', weight: null, reps: [13, 12] });
+  const t = computeTarget(item, BAND, [reps(15, 15)], EQ);
+  deepEq(pick(t), { kind: 'up', weight: null, reps: [10, 10] }); eq(t.flag, 'band');
+});
+test('progress series: bands chart most reps', () =>
+  deepEq(progressSeries(BAND, [{ id: 'q', startedAt: '2026-11-03T10:00:00Z', finishedAt: '2026-11-03T11:00:00Z', entries: [reps(12, 14)] }]).top.map((p) => p.y), [14]));

@@ -7,7 +7,7 @@ const BACKUP_DUE_DAYS = 14;
 const ARRAY_FIELDS = ['exercises', 'programs', 'workouts'];
 
 const coreData = (s) => ({
-  exercises: s.exercises, programs: s.programs, workouts: s.workouts, settings: s.settings, draft: s.draft,
+  exercises: s.exercises, programs: s.programs, workouts: s.workouts, runs: s.runs ?? [], settings: s.settings, draft: s.draft,
 });
 
 export function serializeBackup(state, now) {
@@ -35,16 +35,17 @@ export function restoreBackup(state, data) {
 }
 
 export function undoRestore(state) {
-  return state.restoreSnapshot ? { ...state.restoreSnapshot, restoreSnapshot: null } : state;
+  const snap = state.restoreSnapshot;
+  return snap ? { ...snap, runs: snap.runs ?? [], restoreSnapshot: null } : state; // older snapshots have no runs
 }
 
 export function markBackedUp(state, now) {
   return { ...state, settings: { ...state.settings, lastBackupAt: now.toISOString() } };
 }
 
-/** True when there is data at risk: no backup for 14 days (or never, once the first workout is 14 days old). */
+/** True when there is data at risk: no backup for 14 days (or never, once the first workout or run is 14 days old). */
 export function backupDue(state, now) {
-  const finished = state.workouts.filter((w) => w.finishedAt).map((w) => w.finishedAt).sort();
+  const finished = [...state.workouts.map((w) => w.finishedAt), ...state.runs.map((r) => r.loggedAt)].filter(Boolean).sort();
   if (finished.length === 0) return false;
   const since = state.settings.lastBackupAt || finished[0];
   return now - new Date(since) > BACKUP_DUE_DAYS * 864e5;
