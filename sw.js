@@ -1,6 +1,6 @@
 // Offline support: cache the app shell, serve it cache-first.
 // Bump CACHE whenever any app file changes so phones pick up the new version.
-const CACHE = 'liftlog-v2';
+const CACHE = 'liftlog-v3';
 const SHELL = [
   './',
   'index.html',

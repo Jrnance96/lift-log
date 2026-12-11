@@ -1,4 +1,5 @@
-/* Lift Log — dark-first (gym lighting, OLED), with a light theme. */
+/* Lift Log — always dark (gym lighting, OLED). With a light theme too, phone browsers that force
+   dark mode recolored it badly; declaring dark only tells them to leave the colors alone. */
 :root {
   --bg: #14161a;
   --surface: #1d2026;
@@ -17,25 +18,6 @@
   --radius: 14px;
   --tap: 48px;
   color-scheme: dark;
-}
-@media (prefers-color-scheme: light) {
-  :root {
-    --bg: #f4f5f7;
-    --surface: #ffffff;
-    --surface-2: #eceef2;
-    --line: #d9dde4;
-    --text: #15171c;
-    --muted: #5d6675;
-    --accent: #3b7d00;
-    --accent-ink: #ffffff;
-    --danger: #c62828;
-    --up: #3b7d00;
-    --hold: #5d6675;
-    --down: #b25e00;
-    --chart-1: #3b7d00;
-    --chart-2: #0277bd;
-    color-scheme: light;
-  }
 }
 
 * { box-sizing: border-box; }
@@ -161,6 +143,7 @@ label { display: block; font-size: 0.875rem; color: var(--muted); margin: 12px 0
 
 /* Lists */
 .list { list-style: none; margin: 0; padding: 0; }
+.list.card { padding: 4px 16px; margin-bottom: 12px; }
 .list > li { border-bottom: 1px solid var(--line); }
 .list > li:last-child { border-bottom: 0; }
 .list a, .list .item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 0; color: inherit; text-decoration: none; min-height: var(--tap); }
